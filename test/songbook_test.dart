@@ -13,7 +13,7 @@ void main() {
   test('All catalog IDs are unique, beginner drills are playable', () {
     expect(original.length, songs.length);
     for (final group in groups) {
-      expect(songs.where((s) => s.group == group).length, 101);
+      expect(songs.where((s) => s.group == group && !s.bundled).length, 101);
     }
     for (final drill in drills) {
       expect(parseChart(drill.chart), isNotEmpty);
@@ -48,7 +48,9 @@ void main() {
     final file = File('${dir.path}/test.sqlite');
     final db = LocalDatabase(NativeDatabase(file));
     final book = Library(db, original);
-    await book.save(songs.first.update(favorite: true, chart: 'Dm C'));
+    await book.save(
+      songs.firstWhere((s) => !s.bundled).update(favorite: true, chart: 'Dm C'),
+    );
     await book.save(
       const Song('my:1', 'Test', 'Me', 'International', 2, chart: 'Am G'),
     );
@@ -56,7 +58,7 @@ void main() {
     await db.close();
     final second = LocalDatabase(NativeDatabase(file));
     final restored = mergeBook(original, await second.read());
-    expect(restored[songs.first.id]!.favorite, isTrue);
+    expect(restored[songs.firstWhere((s) => !s.bundled).id]!.favorite, isTrue);
     expect(restored['my:1']!.chart, 'Am G');
     final copy = Library(second, original);
     await copy.restore(backup);
@@ -84,6 +86,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Multo');
+      await tester.pumpAndSettle();
       expect(find.text('Multo'), findsOneWidget);
       await tester.tap(find.text('Multo'));
       await tester.pumpAndSettle();
@@ -101,6 +105,8 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
       await tester.tap(find.text('Saved'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Multo');
       await tester.pumpAndSettle();
       expect(find.text('Multo'), findsOneWidget);
       await tester.tap(find.text('Songs'));

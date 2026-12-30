@@ -4,9 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:just_audio/just_audio.dart';
 import '../data/book.dart';
-import '../data/chords.dart';
+import '../data/sheet.dart';
 import '../widgets/design.dart';
-import 'chord_library.dart';
+import '../widgets/sheet_view.dart';
 
 class Player extends ConsumerStatefulWidget {
   final String id;
@@ -23,10 +23,22 @@ class _PlayerState extends ConsumerState<Player> with WidgetsBindingObserver {
   AudioPlayer? audio;
   bool ticking = false;
   int bpm = 80;
+  String? source;
+  Sheet? current;
+
+  void loadChart(String? chart) {
+    if (chart == source) return;
+    source = chart;
+    current = chart == null || chart.isEmpty ? null : readSheet(chart);
+    bpm = current?.tempo ?? 80;
+    steps = 0;
+  }
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    loadChart(ref.read(library)[widget.id]?.chart);
   }
 
   @override
@@ -147,13 +159,15 @@ class _PlayerState extends ConsumerState<Player> with WidgetsBindingObserver {
     final song = ref.watch(library)[widget.id];
     if (song == null) return const Scaffold();
     final has = song.chart.isNotEmpty;
-    final rows = has ? parseChart(song.chart) : <List<String>>[];
-    final colors = Theme.of(context).colorScheme;
+    ref.listen(library.select((book) => book[widget.id]?.chart), (_, value) {
+      if (mounted) setState(() => loadChart(value));
+    });
+    final sheet = current;
     return Scaffold(
       appBar: AppBar(
         title: Text(song.group),
         actions: [
-          if (has && !song.exercise) ...[
+          if (has && !song.bundled) ...[
             IconButton(
               tooltip: 'Edit',
               onPressed: edit,
@@ -178,7 +192,7 @@ class _PlayerState extends ConsumerState<Player> with WidgetsBindingObserver {
                   controller: scroll,
                   padding: const EdgeInsets.all(20),
                   children: [
-                    if (!has) ...[
+                    if (sheet == null) ...[
                       Center(child: Cover(song.cover, size: 210)),
                       const SizedBox(height: 24),
                       Center(child: heading(song.title, size: 32)),
@@ -201,7 +215,7 @@ class _PlayerState extends ConsumerState<Player> with WidgetsBindingObserver {
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 12),
                         child: Text(
-                          'This catalog entry has no chart yet. Type your chords or import a text file to practice offline.',
+                          'Add your own lyrics with chords or ukulele tabs. Import a ChordPro or plain text file to practice offline.',
                           textAlign: TextAlign.center,
                         ),
                       ),
@@ -231,109 +245,45 @@ class _PlayerState extends ConsumerState<Player> with WidgetsBindingObserver {
                         ],
                       ),
                       const SizedBox(height: 16),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Text('Transpose'),
-                          IconButton(
-                            tooltip: 'Down a semitone',
-                            onPressed: steps <= -11
-                                ? null
-                                : () => setState(() => steps--),
-                            icon: const Icon(Icons.remove_circle_outline),
-                          ),
-                          TextButton(
-                            onPressed: () => setState(() => steps = 0),
-                            child: Text(steps > 0 ? '+$steps' : '$steps'),
-                          ),
-                          IconButton(
-                            tooltip: 'Up a semitone',
-                            onPressed: steps >= 11
-                                ? null
-                                : () => setState(() => steps++),
-                            icon: const Icon(Icons.add_circle_outline),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      const Text(
-                        'Tap any chord for finger placement.',
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 14),
-                      for (final row in rows)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 5),
-                          child: Row(
-                            children: [
-                              for (int i = 0; i < 4; i++)
-                                Expanded(
-                                  child: i >= row.length
-                                      ? const SizedBox()
-                                      : Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 3,
-                                          ),
-                                          child: Builder(
-                                            builder: (c) {
-                                              final chord = transpose(
-                                                row[i],
-                                                steps,
-                                              )!;
-                                              return FilledButton.tonal(
-                                                style: FilledButton.styleFrom(
-                                                  padding:
-                                                      const EdgeInsets.symmetric(
-                                                        horizontal: 3,
-                                                      ),
-                                                  backgroundColor:
-                                                      colors.primaryContainer,
-                                                  shape: RoundedRectangleBorder(
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          14,
-                                                        ),
-                                                  ),
-                                                ),
-                                                onPressed: () {
-                                                  if (timer != null) {
-                                                    autoScroll();
-                                                  }
-                                                  showModalBottomSheet(
-                                                    context: context,
-                                                    showDragHandle: true,
-                                                    builder: (_) => SafeArea(
-                                                      child:
-                                                          SingleChildScrollView(
-                                                            child: SizedBox(
-                                                              width: double
-                                                                  .infinity,
-                                                              child: Diagram(
-                                                                chord,
-                                                              ),
-                                                            ),
-                                                          ),
-                                                    ),
-                                                  );
-                                                },
-                                                child: FittedBox(
-                                                  child: Text(
-                                                    chord,
-                                                    style: const TextStyle(
-                                                      fontSize: 21,
-                                                      fontWeight:
-                                                          FontWeight.w800,
-                                                    ),
-                                                  ),
-                                                ),
-                                              );
-                                            },
-                                          ),
-                                        ),
-                                ),
-                            ],
-                          ),
+                      if (sheet.hasChords) ...[
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Text('Transpose'),
+                            IconButton(
+                              tooltip: 'Down a semitone',
+                              onPressed: steps <= -11
+                                  ? null
+                                  : () => setState(() => steps--),
+                              icon: const Icon(Icons.remove_circle_outline),
+                            ),
+                            TextButton(
+                              onPressed: () => setState(() => steps = 0),
+                              child: Text(steps > 0 ? '+$steps' : '$steps'),
+                            ),
+                            IconButton(
+                              tooltip: 'Up a semitone',
+                              onPressed: steps >= 11
+                                  ? null
+                                  : () => setState(() => steps++),
+                              icon: const Icon(Icons.add_circle_outline),
+                            ),
+                          ],
                         ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Tap any chord for finger placement.',
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 14),
+                      ],
+                      SheetView(
+                        sheet,
+                        steps: steps,
+                        beforeDiagram: () {
+                          if (timer != null) autoScroll();
+                        },
+                      ),
                     ],
                   ],
                 ),

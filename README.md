@@ -1,13 +1,42 @@
 # Kwerdas
 
-An offline ukulele songbook for Android. Browse 101 OPM and 101 international song titles, keep personal chord charts, and practice with 132 standard G–C–E–A chord shapes. No account or network connection is required to use the app.
+Kwerdas 1.1 is an offline Android ukulele songbook with four ready-to-play songs, four practice drills, 132 chord shapes in G–C–E–A tuning and an index of 101 OPM and 101 international hits.
 
 ## First session
 
-1. Open **Practice** and select **First changes**. Tap a chord to check its finger positions. A circle above a string means play it open.
-2. Try the tempo control or change the key using the transpose buttons. Tap the number to return to the original key.
-3. Browse **Songs** or use **+** to add a new song. Import a UTF-8 text chart or type chord names. The hit catalog contains titles and artist credits. It does not include recordings, lyrics or transcriptions.
-4. Use **With charts** to see playable entries. Your own charts and favorites remain on this device. Use the overflow menu to export a JSON backup before switching phones or uninstalling. Store the backup privately. Restoring merges entries by ID and updates matching charts and favorites.
+1. Open **Songs** and choose **OPM** or **International**. Start with one of the two playable songs at the top or filter by **With charts**.
+2. Follow the arrows for downstrokes, upstrokes, mutes and rests. Tap a chord above a lyric to see the fingering. Tap the transpose number to reset. Transposition changes chord names and diagrams only. Tab fret numbers remain in the original key. Swipe long tabs horizontally.
+3. Hit entries marked **Add chart** contain title and artist only. Select **Add or import chart** to attach your own sheet. Use **+** to add a new song. Preview your chart before saving on the device. Personal sheets are stored locally. No account, downloads or internet connection are required.
+4. Use **Practice** to try chord changes, auto-scroll and the metronome.
+5. Export a private JSON backup from the overflow menu before switching phones or uninstalling. Version 1.1 reads both v1 and v2 backups and exports v2. Restores merge by ID, updating matching charts and favorites.
+
+## Included song sheets
+
+- **Alon sa Pampang** and **Ilaw sa Bintana** are original Tagalog beginner songs with picking drills.
+- **Twinkle, Twinkle, Little Star** uses the theme from [Mozart, K. 265](https://imslp.org/wiki/12_Variations_on_%27Ah,_vous_dirai-je_maman%27,_K.265/300e_%28Mozart,_Wolfgang_Amadeus%29), Leipzig, Breitkopf & Härtel, 1878, plate W.A.M. 265.
+- **Ode to Joy** uses the finale theme of [Beethoven, Symphony No. 9, Op. 125](https://imslp.org/wiki/Symphony_No.9,_Op.125_%28Beethoven,_Ludwig_van%29), Mainz, Schott, 1826, plate 2322.
+
+The two public-domain melodies have simplified ukulele tabs, new English verses and beginner accompaniment. Bundled sheets are read-only and can be favorited. The app includes no commercial recordings or transcriptions of the indexed hits.
+
+## Import or paste a sheet
+
+Use UTF-8 text up to 64,000 bytes and 16,000 characters. Supported extensions include .cho, .chopro, .chordpro, .pro, .crd, .tab and .txt. The reader supports a subset of ChordPro. Put a chord immediately before its associated words.
+
+    {title: Window}
+    {artist: Kwerdas}
+    {tempo: 82}
+    {strum: D - D U D X D U}
+    {sov}
+    [C]May ilaw sa [Am]bintana
+    {eov}
+    {sot}
+    A|------3-|
+    E|----0---|
+    C|--0-----|
+    G|0-------|
+    {eot}
+
+Use a separate line for each directive. Pair verse, chorus and bridge markers (sov/eov, soc/eoc, sob/eob). Add comments with {c: text}. Tempo ranges from 40 to 160 BPM. A tab needs four equal-width rows labeled A E C G or G C E A with a vertical bar after each string name. Standalone tabs work without markers. Use hyphens for spacing. Enter 0 for an open string. The editor flags unsupported directives, mismatched sections and unsupported chords.
 
 ### Plain text charts
 
@@ -16,7 +45,7 @@ Use spaces, commas or vertical bars to separate chords. New lines start new rows
     C Am C Am
     Am C Am C
 
-Use chord names only. Section labels, lyrics and slash chords are not supported. Transposition is temporary and preserves your original chart. The metronome uses a locally generated click. Four original exercises are included.
+Slash chords are unsupported. Plain chord charts allow 200 rows and mixed sheets allow 400 blocks. Transposition is temporary. The metronome uses a local click sample.
 
 ## Development
 

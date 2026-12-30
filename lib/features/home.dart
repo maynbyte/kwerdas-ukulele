@@ -246,8 +246,8 @@ class _HomeState extends ConsumerState<Home> {
                                         page == 2
                                             ? 'Practice\ndrills'
                                             : group == 'OPM'
-                                            ? 'OPM\nhits'
-                                            : 'Global\nhits',
+                                            ? 'OPM\nsongs'
+                                            : 'Global\nsongs',
                                         color: Colors.white,
                                         size: 31,
                                       ),
@@ -348,10 +348,22 @@ class _HomeState extends ConsumerState<Home> {
                               ),
                               subtitle: Text(
                                 s.chart.isEmpty
-                                    ? s.artist
+                                    ? '${s.artist}  ·  Add chart'
                                     : '${s.artist}  ·  ${s.level}',
                               ),
-                              trailing: Heart(s),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (s.chart.isNotEmpty)
+                                    Icon(
+                                      Icons.library_music_outlined,
+                                      color: palette.primary,
+                                      size: 19,
+                                      semanticLabel: 'Ready to play',
+                                    ),
+                                  Heart(s),
+                                ],
+                              ),
                               onTap: () => context.push(
                                 '/song?id=${Uri.encodeComponent(s.id)}',
                               ),

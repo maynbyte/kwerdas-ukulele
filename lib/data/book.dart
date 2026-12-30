@@ -6,7 +6,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'chords.dart';
+import 'sheet.dart';
+
+part 'starters.dart';
 
 const groups = ['OPM', 'International'];
 
@@ -26,6 +28,7 @@ class Song {
   });
   bool get custom => id.startsWith('my:');
   bool get exercise => group == 'Practice';
+  bool get bundled => exercise || id.startsWith('starter:');
   Song update({String? chart, bool? favorite, String? level}) => Song(
     id,
     title,
@@ -107,7 +110,7 @@ List<Song> catalog(String source) {
       );
     }
   }
-  return [...list, ...drills];
+  return [...starters, ...list, ...drills];
 }
 
 class LocalDatabase extends GeneratedDatabase {
@@ -140,7 +143,7 @@ Map<String, Song> mergeBook(Map<String, Song> base, List<dynamic> rows) {
     final m = item as Map<String, dynamic>;
     final id = m['id'] as String;
     final chart = m['chart'] as String;
-    if (chart.isNotEmpty) parseChart(chart);
+    if (chart.isNotEmpty) readSheet(chart);
     final level = m['level'] as String;
     if (!levels.contains(level)) {
       throw const FormatException('Unknown difficulty');
@@ -159,8 +162,8 @@ Map<String, Song> mergeBook(Map<String, Song> base, List<dynamic> rows) {
     }
     if (song == null) throw const FormatException('Unknown song');
     result[id] = song.update(
-      chart: song.exercise ? null : chart,
-      level: song.exercise ? null : level,
+      chart: song.bundled ? null : chart,
+      level: song.bundled ? null : level,
       favorite: m['favorite'] as bool,
     );
   }
@@ -182,17 +185,17 @@ class Library extends StateNotifier<Map<String, Song>> {
   }
 
   String export() => jsonEncode({
-    'kwerdas': 1,
+    'kwerdas': 2,
     'songs': state.values
         .where(
-          (s) => s.favorite || s.custom || (!s.exercise && s.chart.isNotEmpty),
+          (s) => s.favorite || s.custom || (!s.bundled && s.chart.isNotEmpty),
         )
         .map((s) => s.toMap())
         .toList(),
   });
   Future<void> restore(String text) async {
     final data = jsonDecode(text);
-    if (data['kwerdas'] != 1) throw const FormatException();
+    if (![1, 2].contains(data['kwerdas'])) throw const FormatException();
     final rows = data['songs'] as List;
     final next = mergeBook(state, rows);
     await db.transaction(() async {
