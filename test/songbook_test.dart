@@ -88,13 +88,22 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'Multo');
       await tester.pumpAndSettle();
-      expect(find.text('Multo'), findsOneWidget);
-      await tester.tap(find.text('Multo'));
+      expect(find.widgetWithText(ListTile, 'Multo'), findsOneWidget);
+      await tester.tap(find.widgetWithText(ListTile, 'Multo'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Add or import chart'));
       await tester.tap(find.text('Add or import chart'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), 'C Am');
+      await tester.enterText(
+        find.byType(TextField),
+        '{strum: D U}\n[C]Go [Am]home',
+      );
+      await tester.tap(find.byTooltip('Preview'));
+      await tester.pumpAndSettle();
+      expect(find.text('Strumming'), findsOneWidget);
+      expect(find.text('home'), findsOneWidget);
+      await tester.tapAt(const Offset(20, 30));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Save on device'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Save on device'));
@@ -108,7 +117,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'Multo');
       await tester.pumpAndSettle();
-      expect(find.text('Multo'), findsOneWidget);
+      expect(find.widgetWithText(ListTile, 'Multo'), findsOneWidget);
       await tester.tap(find.text('Songs'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('International'));

@@ -73,7 +73,6 @@ void main() {
 
   test('Reads v1 backups and restores mixed charts from SQLite', () async {
     final db = LocalDatabase(NativeDatabase.memory());
-    addTearDown(db.close);
     final base = {for (final s in starters) s.id: s};
     final book = Library(db, base);
     const song = Song('my:7', 'Test', 'Me', 'OPM', 1, chart: 'C Am');
@@ -86,9 +85,11 @@ void main() {
     expect(mergeBook(base, await db.read())[song.id]!.chart, 'C Am');
     await book.save(song.update(chart: sample));
     await book.save(starters.first.update(favorite: true));
+    final exported = book.export();
+    await db.close();
     final second = LocalDatabase(NativeDatabase.memory());
     addTearDown(second.close);
-    await Library(second, base).restore(book.export());
+    await Library(second, base).restore(exported);
     final result = mergeBook(base, await second.read());
     expect(result[song.id]!.chart, sample);
     expect(result[starters.first.id]!.favorite, isTrue);
